@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Список задач</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- Уведомления -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-list-task"></i> Список задач</h1>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createTaskModal">
+            <i class="bi bi-plus-circle"></i> Добавить задачу
+        </button>
+    </div>
+
+    <!-- Tasks List -->
+    <div th:if="${tasks.empty}" class="alert alert-info text-center">
+        <i class="bi bi-info-circle"></i> Задачи отсутствуют. Добавьте первую задачу!
+    </div>
+
+    <div class="row" th:unless="${tasks.empty}">
+        <div class="col-md-6 col-lg-4 mb-3" th:each="task : ${tasks}">
+            <div class="card task-card" th:classappend="${task.completed} ? 'completed-task border-success' : ''">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title" th:text="${task.name}">Название задачи</h5>
+                        <span class="badge" th:class="${task.completed} ? 'bg-success' : 'bg-warning'"
+                              th:text="${task.completed} ? 'Выполнена' : 'В процессе'">
+                            </span>
+                    </div>
+                    <p class="card-text">
+                        <small class="text-muted">
+                            <i class="bi bi-calendar"></i> Срок:
+                            <span th:text="${task.deadlineDate} ?: 'Не установлен'"></span>
+                        </small>
+                    </p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <form th:action="@{/tasks/toggle/{id}(id=${task.id})}" method="get" class="d-inline">
+                            <button type="submit" class="btn btn-sm"
+                                    th:class="${task.completed} ? 'btn-outline-warning' : 'btn-outline-success'"
+                                    th:text="${task.completed} ? 'Возобновить' : 'Завершить'">
+                            </button>
+                        </form>
+
+                        <button type="button" class="btn btn-outline-primary btn-sm edit-task-btn"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editTaskModal"
+                                th:data-task-id="${task.id}"
+                                th:data-task-name="${task.name}"
+                                th:data-task-deadline="${task.deadlineDate}"
+                                th:data-task-completed="${task.completed}">
+                            <i class="bi bi-pencil"></i> Изменить
+                        </button>
+
+                        <form th:action="@{/tasks/delete/{id}(id=${task.id})}" method="get" class="d-inline">
+                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                    onclick="return confirm('Вы уверены, что хотите удалить эту задачу?')">
+                                <i class="bi bi-trash"></i> Удалить
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="createTaskModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/tasks/create}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Добавить новую задачу</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Название задачи *</label>
+                            <input type="text" class="form-control" id="name" name="name" required
+                                   placeholder="Введите название задачи">
+                        </div>
+                        <div class="mb-3">
+                            <label for="deadlineDate" class="form-label">Срок выполнения</label>
+                            <input type="date" class="form-control" id="deadlineDate" name="deadlineDate">
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isCompleted" name="isCompleted">
+                            <label class="form-check-label" for="isCompleted">
+                                Задача выполнена
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" class="btn btn-primary">Создать задачу</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editTaskModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/tasks/update}" method="post">
+                    <input type="hidden" id="editId" name="id">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Редактировать задачу</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="editName" class="form-label">Название задачи *</label>
+                            <input type="text" class="form-control" id="editName" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editDeadlineDate" class="form-label">Срок выполнения</label>
+                            <input type="date" class="form-control" id="editDeadlineDate" name="deadlineDate">
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editIsCompleted" name="isCompleted">
+                            <label class="form-check-label" for="editIsCompleted">
+                                Задача выполнена
+                            </label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                        <button type="submit" class="btn btn-primary">Сохранить изменения</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div layout:fragment="scripts">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const editButtons = document.querySelectorAll('.edit-task-btn');
+            editButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const taskId = this.getAttribute('data-task-id');
+                    const taskName = this.getAttribute('data-task-name');
+                    const taskDeadline = this.getAttribute('data-task-deadline');
+                    const taskCompleted = this.getAttribute('data-task-completed') === 'true';
+
+                    document.getElementById('editId').value = taskId;
+                    document.getElementById('editName').value = taskName;
+                    document.getElementById('editDeadlineDate').value = taskDeadline;
+                    document.getElementById('editIsCompleted').checked = taskCompleted;
+                });
+            });
+
+            setTimeout(function() {
+                const alerts = document.querySelectorAll('.alert');
+                alerts.forEach(function(alert) {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                });
+            }, 5000);
+
+            const createModal = document.getElementById('createTaskModal');
+            createModal.addEventListener('hidden.bs.modal', function() {
+                this.querySelector('form').reset();
+            });
+            const editModal = document.getElementById('editTaskModal');
+            editModal.addEventListener('hidden.bs.modal', function() {
+                this.querySelector('form').reset();
+            });
+        });
+    </script>
+</div>
+</body>
+</html>
